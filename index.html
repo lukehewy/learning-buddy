@@ -19,10 +19,16 @@
   header h1 { font-size: 26px; letter-spacing: 1px; }
   header p { font-size: 14px; opacity: .85; margin-top: 4px; }
   header .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  #logoutBtn {
+  .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  #logoutBtn, #changePasswordBtn {
     background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35);
-    border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer; display: none;
+    border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer; min-height: 44px;
   }
+  #passwordCard .qbtn { margin-top: 8px; }
+  #passwordCard button:disabled { opacity: .65; cursor: default; }
+  #passwordError { overflow-wrap: anywhere; }
+  #passwordStatus { color: #0d4f42; margin-bottom: 10px; }
+  #passwordStatus:empty { margin-bottom: 0; }
   main { flex: 1 1 auto; overflow-y: auto; padding: 16px 14px; width: 100%; max-width: 640px; margin: 0 auto; }
   .card {
     background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 10px rgba(20,50,44,.08);
@@ -97,7 +103,10 @@
       <h1 id="title">Learning Buddy</h1>
       <p id="subtitle">Learn · Review · Exam</p>
     </div>
-    <button id="logoutBtn" onclick="logout()">Sign out</button>
+    <div class="account-actions">
+      <button id="changePasswordBtn" type="button" onclick="openPassword(false)" hidden>Change password</button>
+      <button id="logoutBtn" onclick="logout()" hidden>Sign out</button>
+    </div>
   </div>
 </header>
 <main>
@@ -112,6 +121,25 @@
     <button class="bigbtn" id="loginBtn" onclick="login()">Sign in</button>
     <div class="err" id="loginErr"></div>
   </div>
+
+  <div class="card" id="passwordCard" hidden>
+    <h2 id="passwordTitle">Change password</h2>
+    <p class="sub" id="temporaryPasswordHelp" hidden>Your account was created with a temporary password. Set your own password to continue.</p>
+    <form id="passwordForm" novalidate>
+      <label for="currentPassword" id="currentPasswordLabel">Current password</label>
+      <input id="currentPassword" type="password" autocomplete="current-password">
+      <button type="button" class="qbtn" data-password="currentPassword" aria-controls="currentPassword">Show password</button>
+      <label for="newPassword" id="newPasswordLabel">New password</label>
+      <input id="newPassword" type="password" autocomplete="new-password">
+      <button type="button" class="qbtn" data-password="newPassword" aria-controls="newPassword">Show password</button>
+      <label for="confirmPassword" id="confirmPasswordLabel">Confirm new password</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password">
+      <button type="button" class="qbtn" data-password="confirmPassword" aria-controls="confirmPassword">Show password</button>
+      <button type="submit" class="bigbtn" id="savePasswordBtn">Change password</button>
+      <div class="err" id="passwordError" role="alert"></div>
+    </form>
+  </div>
+  <div id="passwordStatus" role="status"></div>
 
   <div class="card" id="chatCard">
     <div class="modes">
@@ -211,10 +239,117 @@ function fitText(grade) {
     return "The student is in Grade " + grade + " in Ontario. Use clear, simple language, and only methods taught up to this grade in Ontario. Show each step.";
   return "The student is in Grade " + grade + " in Ontario, taking this course. Use only methods and vocabulary from this course or earlier ones — nothing from later courses.";
 }
+let canChangePassword = true;
+let passwordMode = null;
+let passwordStatusTimer;
+let loginStarted = false;
+const cancelPasswordBtn = document.createElement("button");
+cancelPasswordBtn.type = "button";
+cancelPasswordBtn.className = "qbtn";
+cancelPasswordBtn.onclick = () => {
+  if (passwordMode !== "voluntary" || $("savePasswordBtn").disabled) return;
+  showChat();
+  $("changePasswordBtn").focus();
+};
+const passwordToggles = document.querySelectorAll("[data-password]");
+
+function renderPasswordToggle(button) {
+  const visible = $(button.dataset.password).type === "text";
+  button.textContent = visible ? tr("🙈 Hide password", "🙈 隐藏密码") : tr("👁 Show password", "👁 显示密码");
+}
+function resetPasswordForm() {
+  $("passwordForm").reset();
+  $("passwordError").textContent = "";
+  for (const button of passwordToggles) {
+    $(button.dataset.password).type = "password";
+    renderPasswordToggle(button);
+  }
+}
 function showChat() {
+  passwordMode = null;
+  $("passwordCard").hidden = true;
+  cancelPasswordBtn.remove();
+  resetPasswordForm();
   $("loginCard").style.display = "none";
   $("chatCard").style.display = "block";
-  $("logoutBtn").style.display = "block";
+  $("logoutBtn").hidden = false;
+  $("changePasswordBtn").hidden = !canChangePassword;
+}
+function openPassword(forced) {
+  if (!canChangePassword || passwordMode || (!forced && $("changePasswordBtn").hidden)) return;
+  passwordMode = forced ? "forced" : "voluntary";
+  clearTimeout(passwordStatusTimer);
+  $("passwordStatus").textContent = "";
+  resetPasswordForm();
+  $("loginCard").style.display = "none";
+  $("chatCard").style.display = "none";
+  $("changePasswordBtn").hidden = true;
+  $("logoutBtn").hidden = true;
+  $("temporaryPasswordHelp").hidden = !forced;
+  if (!forced) $("passwordForm").append(cancelPasswordBtn);
+  $("passwordCard").hidden = false;
+  $("currentPassword").focus();
+}
+async function readAuthProfile() {
+  const response = await fetch(API + "/api/auth/profile", {
+    credentials: "include", signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error();
+  return response.json();
+}
+function enterAuthenticated(profile, loginRequiresPassword = false) {
+  canChangePassword = profile.can_change_password !== false;
+  if (canChangePassword && (loginRequiresPassword || profile.must_change_password === true)) {
+    openPassword(true);
+  } else if (!passwordMode) {
+    showChat();
+  }
+}
+async function submitPassword(event) {
+  event.preventDefault();
+  const saveButton = $("savePasswordBtn");
+  if (!passwordMode || saveButton.disabled) return;
+  const error = $("passwordError");
+  const current = $("currentPassword").value;
+  const next = $("newPassword").value;
+  if (Array.from(next).length < 8) {
+    error.textContent = tr("Use at least 8 characters for the new password.", "新密码至少需要 8 个字符。");
+    return;
+  }
+  if (next === current) {
+    error.textContent = tr("Your new password must differ from your current password.", "新密码必须与当前密码不同。");
+    return;
+  }
+  if (next !== $("confirmPassword").value) {
+    error.textContent = tr("The new passwords do not match.", "两次输入的新密码不一致。");
+    return;
+  }
+  error.textContent = "";
+  saveButton.disabled = cancelPasswordBtn.disabled = true;
+  try {
+    const response = await fetch(API + "/api/auth/profile/password", {
+      method: "PUT", credentials: "include",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({current_password: current, new_password: next})
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      error.textContent = data?.detail || tr("Could not change your password.", "无法更改密码。");
+      return;
+    }
+    const voluntary = passwordMode === "voluntary";
+    showChat();
+    if (voluntary) {
+      const status = $("passwordStatus");
+      status.textContent = tr("Password changed", "密码已更改");
+      passwordStatusTimer = setTimeout(() => { status.textContent = ""; }, 4000);
+    }
+    $("changePasswordBtn").focus();
+  } catch (e) {
+    error.textContent = tr("Cannot reach the server.", "无法连接服务器。");
+  } finally {
+    saveButton.disabled = cancelPasswordBtn.disabled = false;
+  }
 }
 function togglePass() {
   const p = $("pass");
@@ -223,6 +358,7 @@ function togglePass() {
   $("eyeBtn").textContent = show ? tr("🙈 Hide password", "🙈 隐藏密码") : tr("👁 Show password", "👁 显示密码");
 }
 async function login() {
+  loginStarted = true;
   $("loginErr").textContent = tr("Signing in, please wait...", "正在登录，请稍候…");
   const ctl = new AbortController();
   let timedOut = false;
@@ -234,7 +370,11 @@ async function login() {
       body: JSON.stringify({username: $("user").value.trim(), password: $("pass").value})
     });
     clearTimeout(timer);
-    if (r.ok) { showChat(); }
+    if (r.ok) {
+      const data = await r.json().catch(() => ({}));
+      const profile = await readAuthProfile().catch(() => data);
+      enterAuthenticated(profile, data.must_change_password === true);
+    }
     else { const d = await r.json().catch(() => ({})); $("loginErr").textContent = tr("Sign-in failed. Check your username and password and try again.", "登录失败。请检查用户名和密码后重试。") + (d.detail ? " (" + d.detail + ")" : ""); }
   } catch (e) { clearTimeout(timer); $("loginErr").textContent = timedOut ? tr("No answer from the server (timeout). Please screenshot this message.", "服务器响应超时，请截屏。") : tr("Cannot reach the server.", "无法连接服务器。"); }
 }
@@ -297,11 +437,18 @@ function renderControls() {
     title: ["Learning Buddy", "学习小助手"], subtitle: ["Learn · Review · Exam", "学习 · 复习 · 考试"],
     logoutBtn: ["Sign out", "退出登录"], loginTitle: ["Sign in", "登录"], loginBtn: ["Sign in", "登录"],
     loginHelp: ["Sign in with the account you were given.", "请用分配给你的账号登录。"],
+    changePasswordBtn: ["Change password", "更改密码"],
+    passwordTitle: ["Change password", "更改密码"], savePasswordBtn: ["Change password", "更改密码"],
+    temporaryPasswordHelp: ["Your account was created with a temporary password. Set your own password to continue.", "你的账号使用临时密码创建。请设置自己的密码后继续。"],
+    currentPasswordLabel: ["Current password", "当前密码"], newPasswordLabel: ["New password", "新密码"],
+    confirmPasswordLabel: ["Confirm new password", "确认新密码"],
     learn: ["Learn", "学习"], review: ["Review", "复习"], exam: ["Exam", "考试"],
     libraryLabel: ["Library", "资料库"], languageLabel: ["Language", "语言"],
     kbOntario: ["Ontario", "安省"], kbComp: ["Contests", "竞赛"], kbOff: ["Free", "自由主题"]
   };
   for (const [id, copy] of Object.entries(labels)) $(id).textContent = tr(...copy);
+  cancelPasswordBtn.textContent = tr("Cancel", "取消");
+  for (const button of passwordToggles) renderPasswordToggle(button);
   document.title = $("title").textContent;
   document.documentElement.lang = uiLang === "zh" ? "zh-CN" : "en";
   document.querySelector('label[for="user"]').textContent = tr("Username", "用户名");
@@ -915,12 +1062,29 @@ $("q").addEventListener("keydown", e => {
 $("pass").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) login();
 });
+$("passwordForm").addEventListener("submit", submitPassword);
+for (const button of passwordToggles) {
+  button.addEventListener("click", () => {
+    const input = $(button.dataset.password);
+    input.type = input.type === "password" ? "text" : "password";
+    renderPasswordToggle(button);
+  });
+}
 resetChat();
 (async () => {
   try {
     const r = await fetch(API + "/api/auth/status", {credentials: "include"});
     const d = await r.json();
-    if (d && d.authenticated) showChat();
+    if (d && d.authenticated && !loginStarted) {
+      try {
+        const profile = await readAuthProfile();
+        if (!loginStarted) enterAuthenticated(profile);
+      } catch (e) {
+        if (!loginStarted) {
+          $("loginErr").textContent = tr("Could not load your profile. Please sign in again.", "无法加载你的账号信息。请重新登录。");
+        }
+      }
+    }
   } catch (e) {}
 })();
 </script>
