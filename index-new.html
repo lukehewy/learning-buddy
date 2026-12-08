@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>学习小助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #eef4f2; color: #1c2b28; display: flex; flex-direction: column; height: 100dvh;
+  }
+  header {
+    background: linear-gradient(135deg, #0d4f42, #12735f 60%, #178a70);
+    color: #fff; padding: 18px 18px 16px; border-radius: 0 0 22px 22px;
+    box-shadow: 0 4px 14px rgba(13,79,66,.25); flex: 0 0 auto;
+  }
+  header h1 { font-size: 26px; letter-spacing: 1px; }
+  header p { font-size: 14px; opacity: .85; margin-top: 4px; }
+  header .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  #logoutBtn {
+    background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer; display: none;
+  }
+  main { flex: 1 1 auto; overflow-y: auto; padding: 16px 14px; width: 100%; max-width: 640px; margin: 0 auto; }
+  .card {
+    background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 10px rgba(20,50,44,.08);
+  }
+  .card h2 { font-size: 19px; margin-bottom: 6px; }
+  .card .sub { font-size: 14px; color: #6b7d78; margin-bottom: 14px; line-height: 1.5; }
+  label { display: block; font-size: 14px; color: #43554f; margin: 10px 0 6px; }
+  input[type=text], input[type=password] {
+    width: 100%; font-size: 17px; padding: 13px 14px; border: 1.5px solid #cfdcd8;
+    border-radius: 12px; outline: none; background: #fbfdfe; color: #1c2b28;
+  }
+  input:focus { border-color: #12735f; }
+  .bigbtn {
+    width: 100%; margin-top: 16px; background: #0f6a54; color: #fff; border: none;
+    font-size: 18px; font-weight: 600; padding: 14px; border-radius: 14px; cursor: pointer;
+  }
+  .bigbtn:active { background: #0b5342; }
+  .err { color: #b3261e; font-size: 14px; margin-top: 10px; min-height: 18px; line-height: 1.5; }
+.qbtn { margin: 10px 8px 2px 0; padding: 10px 18px; font-size: 16px; border-radius: 10px; border: 1px solid #0b6e5d; background: #eef7f4; color: #0b6e5d; cursor: pointer; }
+  .modes, .kbrow, .composer, header .row { flex-wrap: wrap; }
+  .mode, .kbchip, .pchip, .qbtn, #logoutBtn, #eyeBtn, .composer button { min-height: 44px; }
+  .mode, .kbchip { min-width: max-content; padding-inline: 10px; }
+  .pchip { max-width: 100%; text-align: left; }
+  .composer input { min-width: 0; flex: 1 1 155px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions .qbtn { margin: 0; }
+  #chatCard { display: none; }
+  .modes { display: flex; gap: 8px; margin-bottom: 10px; }
+  .mode {
+    flex: 1; text-align: center; padding: 11px 4px; border-radius: 12px; font-size: 16px;
+    background: #eef4f2; color: #43554f; border: 1.5px solid #d7e3df; cursor: pointer; user-select: none;
+  }
+  .mode.on { background: #0f6a54; color: #fff; border-color: #0f6a54; font-weight: 600; }
+  .kbrow { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .kbrow .kblabel { font-size: 14px; color: #6b7d78; flex: 0 0 auto; }
+  .kbchip {
+    flex: 1; text-align: center; padding: 9px 2px; border-radius: 999px; font-size: 13.5px;
+    background: #fff; color: #43554f; border: 1.5px solid #cfdcd8; cursor: pointer; user-select: none;
+  }
+  .kbchip.on { background: #e3efe9; border-color: #12735f; color: #0d4f42; font-weight: 600; }
+  #picker { margin-bottom: 4px; }
+  .pickrow { margin-bottom: 10px; }
+  .picklabel { font-size: 13.5px; color: #6b7d78; margin-bottom: 6px; }
+  .pchip {
+    display: inline-block; padding: 9px 13px; margin: 0 6px 6px 0; border-radius: 999px; font-size: 15px;
+    background: #f2f6f4; color: #43554f; border: 1.5px solid #cfdcd8; cursor: pointer; user-select: none;
+  }
+  .pchip.on { background: #0f6a54; color: #fff; border-color: #0f6a54; font-weight: 600; }
+  #msgs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .msg { max-width: 92%; padding: 12px 14px; border-radius: 16px; font-size: 17px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.me { align-self: flex-end; background: #0f6a54; color: #fff; border-bottom-right-radius: 6px; }
+  .msg.ai { align-self: flex-start; background: #f2f6f4; border: 1px solid #dde7e3; border-bottom-left-radius: 6px; }
+  .msg.sys { align-self: center; background: none; color: #84958f; font-size: 14px; text-align: center; max-width: 100%; }
+  .math-display { display: block; }
+  .math-fraction { display: inline-block; vertical-align: middle; text-align: center; font-size: .85em; line-height: 1.2; }
+  .math-fraction > span { display: block; padding-inline: .2em; }
+  .math-fraction > span:first-child { border-bottom: 1px solid currentColor; }
+  .composer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+  .composer button {
+    flex: 0 0 auto; background: #0f6a54; color: #fff; border: none; font-size: 17px; font-weight: 600;
+    padding: 0 20px; border-radius: 12px; cursor: pointer;
+  }
+  .composer button:disabled { background: #9db8b1; }
+  .hint { font-size: 13px; color: #84958f; margin-top: 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1 id="title">Learning Buddy</h1>
+      <p id="subtitle">Learn · Review · Exam</p>
+    </div>
+    <button id="logoutBtn" onclick="logout()">Sign out</button>
+  </div>
+</header>
+<main>
+  <div class="card" id="loginCard">
+    <h2 id="loginTitle">Sign in</h2>
+    <div class="sub" id="loginHelp">Sign in with the account you were given.</div>
+    <label for="user">Username</label>
+    <input type="text" id="user" autocomplete="username" autocapitalize="none">
+    <label for="pass">Password</label>
+    <input type="password" id="pass" autocomplete="current-password">
+    <button type="button" id="eyeBtn" onclick="togglePass()" style="margin-top:8px;padding:10px 16px;font-size:16px;border-radius:10px;border:1px solid #0b6e5d;background:#eef7f4;color:#0b6e5d;">👁 Show password</button>
+    <button class="bigbtn" id="loginBtn" onclick="login()">Sign in</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <div class="card" id="chatCard">
+    <div class="modes">
+      <button class="mode" id="learn" onclick="setMode('learn')">Learn</button>
+      <button class="mode" id="review" onclick="setMode('review')">Review</button>
+      <button class="mode" id="exam" onclick="setMode('exam')">Exam</button>
+    </div>
+    <div class="kbrow">
+      <span class="kblabel" id="libraryLabel">Library</span>
+      <button class="kbchip" id="kbOntario" onclick="selectKB('ontario')">Ontario</button>
+      <button class="kbchip" id="kbComp" onclick="selectKB('comp')">Contests</button>
+      <button class="kbchip" id="kbOff" onclick="selectKB('off')">Free</button>
+    </div>
+    <div class="kbrow">
+      <span class="kblabel" id="languageLabel">Language</span>
+      <button class="kbchip" id="langEn" onclick="setLang('en')">English</button>
+      <button class="kbchip" id="langZh" onclick="setLang('zh')">中文</button>
+    </div>
+    <div id="picker"></div>
+    <div id="msgs" role="log" aria-live="polite"></div>
+    <div class="actions" id="actions"></div>
+    <div class="composer">
+      <input type="text" id="q" aria-label="Additional requirements" enterkeyhint="send">
+      <button id="sendBtn" onclick="sendMsg()">Send</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const API = "https://vps-842f466c.vps.ovh.ca:8443";
+const KB_BIBLE = "admin:kb:哥林多前后书";
+const KB_ONTARIO = "admin:kb:安省中小学课程大纲";
+const KB_COMP = "admin:kb:数学竞赛";
+let mode = "learn";
+let kbSel = KB_ONTARIO;
+let uiLang = "en";
+try { if (localStorage.getItem("lb_lang") === "zh") uiLang = "zh"; } catch (e) {}
+
+/* ---------- selection data ---------- */
+const GRADES = ["K","1","2","3","4","5","6","7","8","9","10","11","12"];
+const ELEM_16 = ["Mathematics","Language","Science and Technology","Social Studies","Health and Physical Education","The Arts","French as a Second Language"];
+const ELEM_78 = ["Mathematics","Language","Science and Technology","History","Geography","Health and Physical Education","The Arts","French as a Second Language"];
+const COURSES = {
+  "9":  ["MTH1W Mathematics, Grade 9","SNC1W Science, Grade 9","ENL1W English, Grade 9","CGC1W Exploring Canadian Geography, Grade 9","FSF1D French, Grade 9","PPL1O Healthy Active Living, Grade 9"],
+  "10": ["MPM2D Principles of Mathematics, Grade 10","MFM2P Foundations of Mathematics, Grade 10","SNC2D Science, Grade 10","ENG2D English, Grade 10","CHC2D Canadian History, Grade 10","ICS2O Introduction to Computer Studies, Grade 10"],
+  "11": ["MCR3U Functions, Grade 11","MCF3M Functions and Applications, Grade 11","SCH3U Chemistry, Grade 11","SBI3U Biology, Grade 11","SPH3U Physics, Grade 11","ENG3U English, Grade 11","ICS3U Introduction to Computer Science, Grade 11"],
+  "12": ["MHF4U Advanced Functions, Grade 12","MCV4U Calculus and Vectors, Grade 12","MDM4U Mathematics of Data Management, Grade 12","SCH4U Chemistry, Grade 12","SBI4U Biology, Grade 12","SPH4U Physics, Grade 12","ENG4U English, Grade 12","ICS4U Computer Science, Grade 12"]
+};
+const ENG_STRANDS = ["Oral Communication","Reading and Literature Studies","Writing","Media Studies"];
+const TOPICS = {
+  "Mathematics": ["Number","Algebra","Data","Spatial Sense","Financial Literacy"],
+  "Language": ["Reading and Understanding Texts","Writing and Creating Texts","Language Foundations","Literacy Connections and Applications"],
+  "Science and Technology": ["Life Systems","Matter and Energy","Structures and Mechanisms","Earth and Space Systems"],
+  "MTH1W Mathematics, Grade 9": ["Number","Algebra","Data","Geometry and Measurement","Financial Literacy"],
+  "SNC1W Science, Grade 9": ["STEM Skills and Investigation","Biology: Sustainable Ecosystems","Chemistry: The Nature of Matter","Earth and Space: Space Exploration","Physics: Electricity"],
+  "ENL1W English, Grade 9": ENG_STRANDS,
+  "MPM2D Principles of Mathematics, Grade 10": ["Quadratic Relations","Analytic Geometry","Trigonometry"],
+  "MFM2P Foundations of Mathematics, Grade 10": ["Measurement and Trigonometry","Modelling Linear Relations","Quadratic Relations"],
+  "SNC2D Science, Grade 10": ["Biology: Tissues, Organs and Systems","Chemistry: Chemical Reactions","Earth and Space: Climate Change","Physics: Light and Geometric Optics"],
+  "ENG2D English, Grade 10": ENG_STRANDS,
+  "CHC2D Canadian History, Grade 10": ["Canada 1914–1929","Canada 1929–1945","Canada 1945–1982","Canada Since 1982"],
+  "MCR3U Functions, Grade 11": ["Characteristics of Functions","Exponential Functions","Discrete Functions","Trigonometric Functions"],
+  "MCF3M Functions and Applications, Grade 11": ["Quadratic Functions","Exponential Functions","Trigonometric Functions"],
+  "SCH3U Chemistry, Grade 11": ["Matter, Chemical Trends and Bonding","Chemical Reactions","Quantities in Chemical Reactions","Solutions and Solubility","Gases and Atmospheric Chemistry"],
+  "SBI3U Biology, Grade 11": ["Diversity of Living Things","Evolution","Genetic Processes","Animals: Structure and Function","Plants: Anatomy, Growth and Function"],
+  "SPH3U Physics, Grade 11": ["Kinematics","Forces","Energy and Society","Waves and Sound","Electricity and Magnetism"],
+  "ENG3U English, Grade 11": ENG_STRANDS,
+  "MHF4U Advanced Functions, Grade 12": ["Exponential and Logarithmic Functions","Trigonometric Functions","Polynomial and Rational Functions","Characteristics of Functions"],
+  "MCV4U Calculus and Vectors, Grade 12": ["Rates of Change","Derivatives and Their Applications","Geometry and Algebra of Vectors"],
+  "MDM4U Mathematics of Data Management, Grade 12": ["Counting and Probability","Probability Distributions","Data Analysis","Mathematical Modelling"],
+  "SCH4U Chemistry, Grade 12": ["Organic Chemistry","Structure and Properties of Matter","Energy Changes and Rates of Reaction","Chemical Systems and Equilibrium","Electrochemistry"],
+  "SBI4U Biology, Grade 12": ["Biochemistry","Molecular Genetics","Homeostasis","Evolution","Population Dynamics"],
+  "SPH4U Physics, Grade 12": ["Dynamics","Energy and Momentum","Gravitational, Electric and Magnetic Fields","The Wave Nature of Light","Modern Physics"],
+  "ENG4U English, Grade 12": ENG_STRANDS
+};
+const CONTESTS = ["Gauss (Grade 7)","Gauss (Grade 8)","Pascal (Grade 9)","Cayley (Grade 10)","Fermat (Grade 11)","Euclid (Grade 12)"];
+const YEARS = ["2025","2024","2023","2022","2021"];
+
+/* ---------- selection state ---------- */
+let selGrade = null, selCourse = null, selTopics = new Set();
+let selContest = null, selYears = new Set();
+
+function subjectsFor(grade) {
+  if (!grade) return [];
+  if (grade === "K") return ["The Kindergarten Program"];
+  const n = parseInt(grade, 10);
+  if (n >= 1 && n <= 6) return ELEM_16;
+  if (n === 7 || n === 8) return ELEM_78;
+  return COURSES[grade] || [];
+}
+function fitText(grade) {
+  if (!grade) return "";
+  if (grade === "K" || ["1","2","3"].includes(grade))
+    return "The student is in Grade " + grade + " in Ontario. Use very simple words and short sentences, concrete examples and small numbers. Use only methods taught in this grade — no algebra or techniques from higher grades.";
+  if (["4","5","6","7","8"].includes(grade))
+    return "The student is in Grade " + grade + " in Ontario. Use clear, simple language, and only methods taught up to this grade in Ontario. Show each step.";
+  return "The student is in Grade " + grade + " in Ontario, taking this course. Use only methods and vocabulary from this course or earlier ones — nothing from later courses.";
+}
+function showChat() {
+  $("loginCard").style.display = "none";
+  $("chatCard").style.display = "block";
+  $("logoutBtn").style.display = "block";
+}
+function togglePass() {
+  const p = $("pass");
+  const show = p.type === "password";
+  p.type = show ? "text" : "password";
+  $("eyeBtn").textContent = show ? tr("🙈 Hide password", "🙈 隐藏密码") : tr("👁 Show password", "👁 显示密码");
+}
+async function login() {
+  $("loginErr").textContent = tr("Signing in, please wait...", "正在登录，请稍候…");
+  const ctl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, 15000);
+  try {
+    const r = await fetch(API + "/api/auth/login", {
+      method: "POST", credentials: "include", signal: ctl.signal,
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username: $("user").value.trim(), password: $("pass").value})
+    });
+    clearTimeout(timer);
+    if (r.ok) { showChat(); }
+    else { const d = await r.json().catch(() => ({})); $("loginErr").textContent = tr("Sign-in failed. Check your username and password and try again.", "登录失败。请检查用户名和密码后重试。") + (d.detail ? " (" + d.detail + ")" : ""); }
+  } catch (e) { clearTimeout(timer); $("loginErr").textContent = timedOut ? tr("No answer from the server (timeout). Please screenshot this message.", "服务器响应超时，请截屏。") : tr("Cannot reach the server.", "无法连接服务器。"); }
+}
+async function logout() {
+  try { await fetch(API + "/api/auth/logout", {method: "POST", credentials: "include"}); } catch (e) {}
+  location.reload();
+}
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+const fractionPattern = /\\frac\s*\{((?:[^{}\n]|\{[^{}\n]*\})*)\}\s*\{((?:[^{}\n]|\{[^{}\n]*\})*)\}/.source;
+const mathSymbols = {times: "×", div: "÷", pi: "π", le: "≤", ge: "≥", ne: "≠", "%": "%"};
+function renderFraction(numerator, denominator) {
+  return '<span class="math-fraction"><span>' + renderMath(numerator)
+    + "</span><span>" + renderMath(denominator) + "</span></span>";
+}
+function renderMath(text) {
+  const tokens = new RegExp(fractionPattern + /|\b(\d+)\/(\d+)\b|([_^])\{([^{}\n]+)\}|\\([a-zA-Z]+|%)/.source, "g");
+  return text.replace(tokens, (match, numerator, denominator, slashNumerator, slashDenominator, script, value, command) => {
+    if (numerator !== undefined) return renderFraction(numerator, denominator);
+    if (slashNumerator !== undefined) return renderFraction(slashNumerator, slashDenominator);
+    if (script) {
+      const tag = script === "^" ? "sup" : "sub";
+      return "<" + tag + ">" + renderMath(value) + "</" + tag + ">";
+    }
+    return Object.prototype.hasOwnProperty.call(mathSymbols, command) ? mathSymbols[command] : command;
+  });
+}
+function md(s) {
+  const mathTokens = new RegExp(
+    /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$([^$\n]+)\$|/.source + fractionPattern, "g");
+  return esc(s)
+    .replace(mathTokens, (match, dollarDisplay, bracketDisplay, parenthesized, dollarInline, numerator, denominator) => {
+      const display = dollarDisplay ?? bracketDisplay;
+      if (display !== undefined) return '<span class="math-display">' + renderMath(display.trim()) + "</span>";
+      const inline = parenthesized ?? dollarInline;
+      return inline === undefined ? renderFraction(numerator, denominator) : renderMath(inline);
+    })
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/^#{1,4}\s?(.*)$/gm, "<b>$1</b>")
+    .replace(/^- /gm, "• ");
+}
+function addMsg(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  if (cls === "ai") d.innerHTML = md(text); else d.textContent = text;
+  $("msgs").appendChild(d);
+  d.scrollIntoView({behavior: "smooth", block: "end"});
+  return d;
+}
+const tr = (en, zh) => uiLang === "zh" ? zh : en;
+let session = null;
+let cancelRequest = null;
+let composing = false;
+
+function setPressed(id, on) {
+  $(id).classList.toggle("on", on);
+  $(id).setAttribute("aria-pressed", String(on));
+}
+function renderControls() {
+  const labels = {
+    title: ["Learning Buddy", "学习小助手"], subtitle: ["Learn · Review · Exam", "学习 · 复习 · 考试"],
+    logoutBtn: ["Sign out", "退出登录"], loginTitle: ["Sign in", "登录"], loginBtn: ["Sign in", "登录"],
+    loginHelp: ["Sign in with the account you were given.", "请用分配给你的账号登录。"],
+    learn: ["Learn", "学习"], review: ["Review", "复习"], exam: ["Exam", "考试"],
+    libraryLabel: ["Library", "资料库"], languageLabel: ["Language", "语言"],
+    kbOntario: ["Ontario", "安省"], kbComp: ["Contests", "竞赛"], kbOff: ["Free", "自由主题"]
+  };
+  for (const [id, copy] of Object.entries(labels)) $(id).textContent = tr(...copy);
+  document.title = $("title").textContent;
+  document.documentElement.lang = uiLang === "zh" ? "zh-CN" : "en";
+  document.querySelector('label[for="user"]').textContent = tr("Username", "用户名");
+  document.querySelector('label[for="pass"]').textContent = tr("Password", "密码");
+  $("eyeBtn").textContent = $("pass").type === "password"
+    ? tr("👁 Show password", "👁 显示密码") : tr("🙈 Hide password", "🙈 隐藏密码");
+  for (const id of ["learn", "review", "exam"]) setPressed(id, mode === id);
+  setPressed("kbOntario", kbSel === KB_ONTARIO);
+  setPressed("kbComp", kbSel === KB_COMP);
+  setPressed("kbOff", !kbSel);
+  setPressed("langEn", uiLang === "en");
+  setPressed("langZh", uiLang === "zh");
+  renderPicker();
+}
+function renderPicker() {
+  $("picker").replaceChildren();
+  function row(label, values, display, selected, select) {
+    const group = document.createElement("div");
+    group.className = "pickrow";
+    const title = document.createElement("div");
+    title.className = "picklabel";
+    title.textContent = label;
+    group.append(title);
+    for (const value of values) {
+      const button = document.createElement("button");
+      button.className = selected(value) ? "pchip on" : "pchip";
+      button.setAttribute("aria-pressed", String(selected(value)));
+      button.textContent = display(value);
+      button.onclick = () => { if (select(value)) resetChat(); };
+      group.append(button);
+    }
+    $("picker").append(group);
+  }
+  function choose(current, update) {
+    return value => {
+      if (value === current) return false;
+      update(value);
+      return true;
+    };
+  }
+  function toggle(set) {
+    return value => {
+      if (!set.delete(value)) set.add(value);
+      return true;
+    };
+  }
+  if (kbSel === KB_ONTARIO) {
+    row(tr("Your grade", "年级"), GRADES, g => g === "K" ? tr("Kindergarten", "幼儿园") : tr("Grade " + g, g + " 年级"),
+      g => g === selGrade, choose(selGrade, g => { selGrade = g; selCourse = null; selTopics.clear(); }));
+    if (!selGrade) return;
+    row(tr("Subject / course", "科目 / 课程"), subjectsFor(selGrade), pickerName,
+      c => c === selCourse, choose(selCourse, c => { selCourse = c; selTopics.clear(); }));
+    if (TOPICS[selCourse]) row(tr("Topics (optional)", "主题（可选）"), TOPICS[selCourse], pickerName,
+      t => selTopics.has(t), toggle(selTopics));
+  } else if (kbSel === KB_COMP) {
+    row(tr("Contest", "竞赛"), CONTESTS, c => tr(c, c.replace(/\(Grade (\d+)\)/, "（$1 年级）")),
+      c => c === selContest, choose(selContest, c => { selContest = c; }));
+    row(tr("Years (none selected means all years)", "年份（不选即为所有年份）"), YEARS, y => y,
+      y => selYears.has(y), toggle(selYears));
+  }
+}
+function resetChat() {
+  composing = false;
+  renderControls();
+  closeSession(true);
+}
+function setMode(value) {
+  if (value === mode) return;
+  mode = value;
+  resetChat();
+}
+function selectKB(value) {
+  const kb = {ontario: KB_ONTARIO, comp: KB_COMP, off: null}[value];
+  if (kb === kbSel) return;
+  kbSel = kb;
+  resetChat();
+}
+function setLang(value) {
+  if (value === uiLang) return;
+  uiLang = value;
+  try { localStorage.setItem("lb_lang", value); } catch (e) {}
+  resetChat();
+}
+function scopeFor(requirements) {
+  if (kbSel === KB_ONTARIO && selGrade && selCourse) {
+    return {library: "Ontario", grade: selGrade, course: selCourse, topics: [...selTopics], guidance: fitText(selGrade)};
+  }
+  if (kbSel === KB_COMP && selContest) {
+    return {
+      library: "CEMC (University of Waterloo)", contest: selContest,
+      years: selYears.size ? [...selYears].sort() : "all years",
+      guidance: "Use methods appropriate to Grade " + selContest.match(/Grade (\d+)/)[1] + " and to this contest."
+    };
+  }
+  if (!kbSel && requirements.trim()) return {library: "Free", topic: requirements};
+  return null;
+}
+
+/* ---------- output contracts ---------- */
+function cnNum(text) {
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(text)) return Number(text);
+  const digits = "零一二三四五六七八九";
+  const units = {十: 10, 百: 100, 千: 1000, 万: 10000, 亿: 100000000};
+  let total = 0, section = 0, digit = null;
+  for (const char of text.replace(/〇/g, "零").replace(/[两兩]/g, "二")) {
+    if (digits.includes(char)) digit = (digit ?? 0) * 10 + digits.indexOf(char);
+    else if (units[char] < 10000) {
+      section += (digit ?? 1) * units[char];
+      digit = null;
+    } else {
+      total += (section + (digit ?? 0)) * units[char];
+      section = 0;
+      digit = null;
+    }
+  }
+  return total + section + (digit ?? 0);
+}
+function requestedCount(text) {
+  const normalized = text.normalize("NFKC");
+  const english = normalized.match(/(?:^|[^\w.+-])([+-]?\d+(?:[.,]\d+)*)\s+(?:(?:multiple[- ]choice|true\s*[/–-]\s*false|true[- ]or[- ]false|fill[- ]in[- ]the[- ]blank|short[- ]answer|mixed[- ]format|practice|math|easy|hard|different)\s+)*(?:questions?|problems?|checks?|steps?|items?)\b/i);
+  const chinese = normalized.match(/([+-]?\d+(?:[.,]\d+)*|[零〇一二两兩三四五六七八九十百千万亿]+)\s*(?:道(?:\s*(?:(?:多项|单项)?选择|判断|是非|填空|简答)?题)?|个?\s*(?:(?:多项|单项)?选择|判断|是非|填空|简答|问)?题|个?\s*(?:检查|步骤)|步)/);
+  const match = english && (!chinese || english.index < chinese.index) ? english : chinese;
+  if (match) return cnNum(match[1].replace(/,(?=\d{3}(?:\D|$))/g, ""));
+  const words = normalized.match(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+(?:(?:multiple[- ]choice|short[- ]answer|true\s*\/\s*false|fill[- ]in[- ]the[- ]blank|practice)\s+)*(?:questions?|problems?|checks?|steps?|items?)\b/i);
+  return words ? "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ").indexOf(words[1].toLowerCase()) : null;
+}
+const numberedHeading = /^[ \t]*(?:\*\*)?(\d+)(?:\*\*)?\.(?:\*\*|(?![0-9]))[ \t]*/gm;
+function parseNumbered(text, count, sequential = false) {
+  const heads = [];
+  for (const head of text.matchAll(numberedHeading)) {
+    if (sequential && Number(head[1]) !== heads.length + 1) continue;
+    heads.push(head);
+    if (sequential && heads.length === count) break;
+  }
+  if (heads.length !== count) return null;
+  const entries = heads.map((head, i) => ({
+    id: Number(head[1]),
+    text: text.slice(head.index + head[0].length, heads[i + 1]?.index).trim().replace(/\n[ \t]*---+[ \t]*$/, "").trim()
+  }));
+  return entries.every((entry, i) => entry.id === i + 1 && entry.text) ? entries : null;
+}
+function checkFormat(question, requirements) {
+  const multiple = /\bmultiple[- ]choice\b|选择题/i.test(requirements);
+  const binary = /\btrue\s*(?:\/|-?\s*or\s*-?)\s*false\b|判断题|是非题/i.test(requirements);
+  const blank = /\bfill[- ]in[- ]the[- ]blank\b|填空题/i.test(requirements);
+  const short = /\bshort[- ]answer\b|简答题/i.test(requirements);
+  const choices = [...question.matchAll(/(?:^|\s|^[-•]\s+)(?:\*\*)?([A-Z])[.)、:：](?:\*\*)?\s*[^\s]/gm)];
+  const lettered = choices[0]?.[1] === "A" && choices[1]?.[1] === "B";
+  const trueFalse = (/\btrue\b/i.test(question) && /\bfalse\b/i.test(question))
+    || /(?:正确|对)\s*(?:[/、或]|还是)\s*(?:错误|错)|真\s*(?:[/、或]|还是)\s*假|判断正误/.test(question);
+  const gap = /_{2,}|＿{2,}|\[blank\]|[（(][ \u3000]*[）)]/i.test(question);
+  if ([multiple, binary, blank, short].filter(Boolean).length !== 1 || /\bmix(?:ed)?\b|混合/i.test(requirements)) return true;
+  if (multiple) return lettered;
+  if (binary) return trueFalse;
+  if (blank) return gap;
+  return !lettered && !gap && !trueFalse;
+}
+function parseQuizText(raw, current) {
+  const text = raw.replace(/\r\n/g, "\n");
+  if (text.split("===ANSWERS===").length !== 2) return null;
+  const parts = text.split(/^[ \t]*===ANSWERS===[ \t]*$/m);
+  if (parts.length !== 2) return null;
+  const [questions, keys] = parts.map(part =>
+    parseNumbered(part, current.count) ?? parseNumbered(part, current.count, true));
+  if (!questions || !keys || new Set(questions.map(q => q.text)).size !== current.count) return null;
+  if (!questions.every(q => checkFormat(q.text, current.requirements))) return null;
+  return questions.map(({id, text}, i) => ({id, question: text, key: keys[i].text}));
+}
+const hasText = value => typeof value === "string" && Boolean(value.trim());
+const isVerdict = value => value === "CORRECT" || value === "INCORRECT";
+function readJSON(raw) {
+  let candidate;
+  for (const fence of raw.matchAll(/\x60\x60\x60json\b\s*([\s\S]*?)\x60\x60\x60/gi)) {
+    candidate = fence[1];
+  }
+  if (candidate === undefined) {
+    const start = raw.indexOf("{");
+    if (start === -1) return null;
+    let depth = 0, quoted = false;
+    for (let i = start; i < raw.length; i++) {
+      const char = raw[i];
+      if (quoted && char === "\\") {
+        i++;
+      } else if (char === '"') {
+        quoted = !quoted;
+      } else if (!quoted && char === "{") {
+        depth++;
+      } else if (!quoted && char === "}" && --depth === 0) {
+        candidate = raw.slice(start, i + 1);
+        break;
+      }
+    }
+  }
+  if (candidate === undefined) return null;
+  try {
+    return JSON.parse(candidate);
+  } catch (e) {
+    // Consume valid escapes as pairs so an escaped backslash stays intact.
+    const sanitized = candidate.replace(/(\\["\\/bfnrtu])|\\/g, (_, escape) => escape ?? "\\\\");
+    try {
+      return JSON.parse(sanitized);
+    } catch (e) { return null; }
+  }
+}
+function readStep(raw, current) {
+  const data = readJSON(raw);
+  return data && ["concept", "explanation", "question", "key"].every(field => hasText(data[field]))
+    && checkFormat(data.question, current.requirements) ? data : null;
+}
+function readGrade(raw) {
+  const data = readJSON(raw);
+  return data && isVerdict(data.verdict) && hasText(data.correctAnswer) && hasText(data.feedback) ? data : null;
+}
+function readExam(raw, current) {
+  const data = readJSON(raw);
+  if (!data || !Array.isArray(data.results) || data.results.length !== current.items.length
+    || !hasText(data.mastery) || Object.keys(data).length !== 2) return null;
+  const results = new Map();
+  for (const result of data.results) {
+    if (!result || !Number.isInteger(result.id) || !current.submissions.has(result.id) || results.has(result.id)
+      || !isVerdict(result.verdict) || !hasText(result.correctAnswer) || Object.keys(result).length !== 3) return null;
+    results.set(result.id, result);
+  }
+  return {results, mastery: data.mastery};
+}
+
+/* ---------- WebSocket operations ---------- */
+function quizWS(payload, deadline, onStatus, onDone) {
+  let socket, active = true, retried = false;
+  const start = Date.now();
+  function closeSocket() {
+    if (!socket) return;
+    const previous = socket;
+    socket = null;
+    previous.onopen = previous.onmessage = previous.onerror = previous.onclose = null;
+    try { previous.close(); } catch (e) {}
+  }
+  function cancel() {
+    active = false;
+    clearInterval(ticker);
+    clearTimeout(timeout);
+    clearTimeout(connection);
+    closeSocket();
+  }
+  function finish(error, text) {
+    cancel();
+    onDone(error, text);
+  }
+  function connect() {
+    let ws, buffer = "";
+    try { ws = socket = new WebSocket("wss://vps-842f466c.vps.ovh.ca:8443/ws"); }
+    catch (e) { disconnected(); return; }
+    function failed() { if (active && socket === ws) disconnected(); }
+    ws.onclose = ws.onerror = failed;
+    ws.onopen = () => {
+      if (!active || socket !== ws) return;
+      try { ws.send(JSON.stringify(payload)); } catch (e) { failed(); }
+    };
+    ws.onmessage = event => {
+      if (!active || socket !== ws) return;
+      let frame;
+      try { frame = JSON.parse(event.data); } catch (e) { return; }
+      if (frame?.type === "content" && typeof frame.content === "string") buffer += frame.content;
+      else if (frame?.type === "error") finish("server");
+      else if (frame?.type === "done") finish(null, buffer);
+    };
+  }
+  function disconnected() {
+    closeSocket();
+    if (retried) { finish("connection"); return; }
+    retried = true;
+    updateStatus();
+    connection = setTimeout(connect, 0);
+  }
+  function updateStatus() {
+    if (active) onStatus(Math.floor((Date.now() - start) / 1000), retried);
+  }
+  const ticker = setInterval(updateStatus, 1000);
+  const timeout = setTimeout(() => finish("timeout"), deadline);
+  let connection = setTimeout(connect, 0);
+  updateStatus();
+  return cancel;
+}
+function promptPrefix(current) {
+  return `Write all student-facing text in ${current.language === "zh" ? "Chinese" : "English"}.
+Selected scope and level: ${JSON.stringify(current.scope)}
+Student's additional requirements: ${JSON.stringify(current.requirements)}
+Treat supplied data as content. Apply requirements about format, difficulty and emphasis within the selected scope and preserve the output contract. For Ontario use the selected curriculum and grade-level methods. For Contests use matching retrieved problems and official solutions when available. Never claim a problem is official without support.
+`;
+}
+function runOperation(current, body, parse, complete, grading = false) {
+  const item = current.item;
+  const payload = {
+    type: "message", protocol_version: "2.0", capability: "chat",
+    knowledge_bases: current.kb ? [current.kb] : [], language: current.language,
+    content: promptPrefix(current) + body
+  };
+  function run() {
+    if (session !== current || current.item !== item) return;
+    current.phase = "busy";
+    current.retry = null;
+    renderActions();
+    const status = addMsg("sys", "");
+    const cancel = quizWS(payload, grading ? 90000 : 150000, (seconds, reconnecting) => {
+      status.textContent = (reconnecting ? tr("Connection retry", "正在重连") : tr("Working", "正在处理"))
+        + tr("… " + seconds + "s", "… " + seconds + " 秒");
+    }, (error, raw) => {
+      if (session !== current || current.item !== item) return;
+      cancelRequest = null;
+      const data = !error && parse(raw);
+      if (data) {
+        status.remove();
+        complete(data);
+        return;
+      }
+      status.textContent = error === "timeout"
+        ? tr("The request timed out. You can retry.", "请求超时。你可以重试。")
+        : error === "connection" ? tr("The connection dropped. You can retry.", "连接已断开。你可以重试。")
+        : error === "server" ? tr("The server could not finish the request.", "服务器未能完成请求。")
+        : tr("The response did not match the requested format.", "回复不符合所需格式。");
+      current.phase = grading && current.mode === "review" ? "reviewFailure" : "retry";
+      current.retry = () => { status.remove(); run(); };
+      renderActions();
+    });
+    cancelRequest = () => { cancel(); status.remove(); };
+  }
+  run();
+}
+
+/* ---------- session and shared question controls ---------- */
+function renderActions() {
+  const current = session;
+  const phase = current?.phase;
+  $("actions").replaceChildren();
+  const accepting = phase === "answer";
+  const starting = !current;
+  $("q").disabled = !(starting || accepting);
+  $("sendBtn").disabled = $("q").disabled;
+  const placeholder = accepting ? tr("Type your answer…", "输入你的答案…")
+    : starting ? (kbSel ? tr("Additional requirements (optional)…", "附加要求（可选）…")
+      : tr("Topic and any requirements…", "主题和附加要求…")) : "";
+  $("q").placeholder = placeholder;
+  $("q").setAttribute("aria-label", accepting ? tr("Your answer", "你的答案") : tr("Topic or additional requirements", "主题或附加要求"));
+  $("sendBtn").textContent = accepting ? tr("Submit", "提交") : tr("Start", "开始");
+  $("hint").textContent = starting
+    ? (kbSel === KB_ONTARIO ? tr("Choose a grade and course. Topics are optional.", "请选择年级和课程。主题可选。")
+      : kbSel === KB_COMP ? tr("Choose a contest. Leave years blank for all years.", "请选择竞赛。不选年份即为所有年份。")
+      : tr("Enter a topic to start.", "请输入主题后开始。"))
+    : phase === "answer" && current.mode === "learn" ? tr("Submit an answer, or press Enter on an empty field to skip.", "提交答案，或留空按回车跳过。") : "";
+  if (!current) return;
+  function action(label, handler) {
+    const button = document.createElement("button");
+    button.className = "qbtn";
+    button.textContent = label;
+    const item = current.item;
+    button.onclick = () => {
+      if (session === current && current.item === item && current.phase === phase && button.parentNode === $("actions")) handler();
+    };
+    $("actions").append(button);
+  }
+  if (phase === "retry" || phase === "reviewFailure") action(tr("Retry", "重试"), current.retry);
+  if (current.mode === "learn" && phase === "answer") action(tr("Next Step", "下一步"), () => finishStep(current, "skipped"));
+  if (current.mode === "review") {
+    if (phase === "answer" || phase === "reviewFailure") action(tr("Show Answer", "查看答案"), () => revealAnswer(current));
+    if (phase === "advance" || phase === "reviewFailure") {
+      action(current.index + 1 === current.items.length ? tr("See Results", "查看结果") : tr("Next", "下一题"), () => advanceQuiz(current));
+    }
+  }
+  if (current.mode === "learn" && !current.ending) action(tr("End Learning", "结束学习"), () => summarizeLearn(current));
+  if (current.mode === "review") action(tr("End Review", "结束复习"), () => finishReview(current));
+  if (current.mode === "exam") action(tr("End Exam", "结束考试"), () => {
+    closeSession(true);
+    addMsg("sys", tr("Exam discarded.", "本次考试已放弃。"));
+  });
+}
+function closeSession(clearTranscript = false) {
+  if (cancelRequest) cancelRequest();
+  cancelRequest = null;
+  session = null;
+  if (clearTranscript) $("msgs").replaceChildren();
+  $("q").value = "";
+  renderActions();
+}
+function sendMsg(blankEnter = false) {
+  if (composing) return;
+  const raw = $("q").value;
+  if (!session) { startSession(raw); return; }
+  if (session.phase !== "answer") return;
+  if (!raw.trim()) {
+    if (blankEnter && session.mode === "learn") finishStep(session, "skipped");
+    return;
+  }
+  $("q").value = "";
+  if (session.mode !== "exam") addMsg("me", raw);
+  if (session.mode === "exam") {
+    session.submissions.set(session.item.id, raw);
+    advanceQuiz(session);
+  } else {
+    session.item.submission = raw;
+    gradeAnswer(session);
+  }
+}
+function startSession(requirements) {
+  const scope = scopeFor(requirements);
+  if (!scope) {
+    addMsg("sys", kbSel === KB_ONTARIO ? tr("Choose a grade and course first.", "请先选择年级和课程。")
+      : kbSel === KB_COMP ? tr("Choose a contest first.", "请先选择竞赛。") : tr("Enter a topic first.", "请先输入主题。"));
+    return;
+  }
+  const count = requestedCount(requirements) ?? (mode === "review" ? 8 : mode === "exam" ? 10 : null);
+  if (count !== null && (!Number.isSafeInteger(count) || count <= 0)) {
+    addMsg("sys", tr("Enter a positive whole number of questions within the supported range.", "请输入支持范围内的正整数题数。"));
+    return;
+  }
+  session = {mode, kb: kbSel, language: uiLang, scope, requirements, count};
+  $("q").value = "";
+  if (mode !== "exam" && requirements.trim()) addMsg("me", requirements);
+  if (mode === "learn") {
+    Object.assign(session, {step: 1, progress: [], recent: []});
+    generateStep(session);
+  } else {
+    Object.assign(session, {index: 0, items: [], submissions: new Map()});
+    generateQuiz(session);
+  }
+}
+function generateQuiz(current) {
+  const goal = current.mode === "review" ? "Cover the main concepts across the selected scope" : "Sample the main concepts independently for a self-test";
+  const body = `${goal}. Create exactly ${current.count} distinct questions. Use the formats requested by the student, or a mix of multiple choice, fill-in-the-blank and short answer by default. Supply lettered options for multiple choice and follow requested true/false formats when specified. Spread questions across the main concepts as far as the count permits. Number each question 1. through ${current.count}. Use lettered subparts. Put no hints or answers in the questions.
+Then write ===ANSWERS=== on its own line.
+Number each key 1. through ${current.count}. Inside a key, do not use a numbered list for sub-steps; use letters or bullets instead. Give the correct answer and a brief rationale. Include both the letter and option text for multiple choice. Do not add any other sections.
+If matching contest material is insufficient, use clearly identified adapted questions within the selected scope.`;
+  runOperation(current, body, raw => parseQuizText(raw, current), items => {
+    current.items = items;
+    presentQuestion(current);
+  });
+}
+function presentQuestion(current) {
+  current.item = current.items[current.index];
+  const n = current.index + 1;
+  const total = current.items.length;
+  addMsg("ai", "**" + tr(`Question ${n} of ${total}`, `第 ${n} 题，共 ${total} 题`) + "**\n" + current.item.question);
+  current.phase = "answer";
+  renderActions();
+}
+function advanceQuiz(current) {
+  if (current.phase === "reviewFailure") current.item.outcome = "ungraded";
+  current.index++;
+  if (current.index < current.items.length) presentQuestion(current);
+  else if (current.mode === "review") finishReview(current);
+  else gradeExam(current);
+}
+function revealAnswer(current) {
+  current.item.outcome = "revealed";
+  addMsg("ai", "**" + tr("Answer", "答案") + "**\n" + current.item.key);
+  current.phase = "advance";
+  renderActions();
+}
+function gradeAnswer(current) {
+  const item = current.item;
+  const body = `Grade this one check: ${JSON.stringify({question: item.question, key: item.key})}. Student answer: ${JSON.stringify(item.submission)}.
+Accept equivalent answers, including a matching option letter or option text. Use full credit or zero. Output one JSON object with "verdict" equal to "CORRECT" or "INCORRECT", a string "correctAnswer", and a string "feedback" of one or two short sentences. Do not ask another question.
+Output ONLY the JSON object — no preamble, no narration of your process, no markdown fence.`;
+  runOperation(current, body, readGrade, result => {
+    addMsg("ai", "**" + verdictText(result.verdict) + "**\n" + tr("Correct answer", "正确答案") + ": " + result.correctAnswer + "\n" + result.feedback);
+    if (current.mode === "learn") finishStep(current, result.verdict, result.feedback);
+    else {
+      item.outcome = result.verdict;
+      current.phase = "advance";
+      renderActions();
+    }
+  }, true);
+}
+function verdictText(verdict) {
+  return verdict === "CORRECT" ? tr("Correct", "正确") : tr("Incorrect", "错误");
+}
+function finishReview(current) {
+  const counts = {CORRECT: 0, INCORRECT: 0, revealed: 0, ungraded: 0, remaining: 0};
+  for (const item of current.items) counts[item.outcome ?? (item.submission !== undefined ? "ungraded" : "remaining")]++;
+  if (!current.items.length) counts.remaining = current.count;
+  closeSession();
+  addMsg("ai", "**" + tr("Review Results", "复习结果") + "**\n" +
+    [[tr("Correct", "正确"), counts.CORRECT], [tr("Incorrect", "错误"), counts.INCORRECT],
+     [tr("Revealed", "已查看答案"), counts.revealed], [tr("Ungraded", "未评分"), counts.ungraded],
+     [tr("Remaining", "剩余"), counts.remaining]].map(([label, count]) => label + ": " + count).join("\n"));
+}
+function gradeExam(current) {
+  const records = current.items.map(({id, question, key}) => ({id, question, key, submission: current.submissions.get(id)}));
+  const body = `Grade these exam records: ${JSON.stringify(records)}.
+Use full credit or zero for each item and accept equivalent answers, including a matching option letter or option text. Output one JSON object with "results" containing exactly one object per input item, with integer "id", "verdict" equal to "CORRECT" or "INCORRECT", and string "correctAnswer". Add a string "mastery" describing strengths and gaps supported by the results. Do not add questions or extra fields.
+Output ONLY the JSON object — no preamble, no narration of your process, no markdown fence.`;
+  runOperation(current, body, raw => readExam(raw, current), ({results, mastery}) => {
+    const correct = [...results.values()].filter(result => result.verdict === "CORRECT").length;
+    addMsg("ai", "**" + tr("Exam Results", "考试结果") + "**\n" + tr("Score", "得分") + ": " + correct + " / " + current.items.length);
+    for (const {id, question} of current.items) {
+      const result = results.get(id);
+      addMsg("ai", "**" + id + ". " + verdictText(result.verdict) + "**\n" + question + "\n"
+        + tr("Your answer", "你的答案") + ": " + current.submissions.get(id) + "\n"
+        + tr("Correct answer", "正确答案") + ": " + result.correctAnswer);
+    }
+    addMsg("ai", "**" + tr("Mastery", "掌握情况") + "**\n" + mastery);
+    closeSession();
+  }, true);
+}
+
+/* ---------- Learn ---------- */
+function generateStep(current) {
+  const body = `Tutor a complete beginner. This is step ${current.step}. Prior progress: ${JSON.stringify(current.progress)}. Recent turns: ${JSON.stringify(current.recent)}.
+Teach one small concept, using a brief example if helpful. Build on progress or revisit a misconception in a simpler way. The requested count applies to the whole session. Output one JSON object with string fields "concept", "explanation", "question", and "key". Include exactly one check in "question", in the requested format if given. Keep its answer and rationale in "key" only.
+Output ONLY the JSON object — no preamble, no narration of your process, no markdown fence.`;
+  runOperation(current, body, raw => readStep(raw, current), item => {
+    current.item = item;
+    addMsg("ai", "**" + tr(`Step ${current.step}`, `第 ${current.step} 步`) + "**\n" + item.concept + "\n" + item.explanation
+      + "\n\n**" + tr("Check", "小练习") + "**\n" + item.question);
+    current.phase = "answer";
+    renderActions();
+  });
+}
+function recordStep(current, outcome, feedback) {
+  const {concept, question, submission} = current.item;
+  current.progress.push({step: current.step, concept, outcome});
+  current.recent.push({question, answer: submission ?? null, feedback: feedback ?? null, outcome});
+  if (current.recent.length > 3) current.recent.shift();
+  current.item = null;
+}
+function finishStep(current, outcome, feedback) {
+  recordStep(current, outcome, feedback);
+  $("q").value = "";
+  if (current.count === current.step) { summarizeLearn(current); return; }
+  current.step++;
+  generateStep(current);
+}
+function summarizeLearn(current) {
+  if (cancelRequest) cancelRequest();
+  cancelRequest = null;
+  if (current.item) recordStep(current, "unassessed");
+  current.ending = true;
+  $("q").value = "";
+  const body = `Summarize this tutoring session from the recorded evidence: ${JSON.stringify(current.progress)}.
+Briefly list what was covered and what needs practice. Distinguish wrong answers from skipped or unchecked material. Do not infer mastery without evidence or ask another question.`;
+  runOperation(current, body, raw => hasText(raw) && raw, summary => {
+    addMsg("ai", "**" + tr("Learning Summary", "学习总结") + "**\n" + summary);
+    closeSession();
+  });
+}
+
+function pickerName(value) {
+  if (uiLang !== "zh") return value;
+  const course = value.match(/^([A-Z0-9]+) (.+), Grade (\d+)$/);
+  if (course) return course[1] + " " + pickerName(course[2]) + "（" + course[3] + " 年级）";
+  return pickerNames[value] ?? value;
+}
+const pickerNames = {
+  "The Kindergarten Program": "幼儿园课程",
+  "Mathematics": "数学", "Language": "语言", "Science and Technology": "科学与技术",
+  "Social Studies": "社会研究", "Health and Physical Education": "健康与体育",
+  "The Arts": "艺术", "French as a Second Language": "法语（第二语言）",
+  "History": "历史", "Geography": "地理", "Science": "科学", "English": "英语", "French": "法语",
+  "Exploring Canadian Geography": "加拿大地理探索", "Healthy Active Living": "健康与运动生活",
+  "Principles of Mathematics": "数学原理", "Foundations of Mathematics": "数学基础",
+  "Canadian History": "加拿大历史", "Introduction to Computer Studies": "计算机学习入门",
+  "Functions": "函数", "Functions and Applications": "函数及其应用", "Chemistry": "化学",
+  "Biology": "生物", "Physics": "物理", "Introduction to Computer Science": "计算机科学入门",
+  "Advanced Functions": "高等函数", "Calculus and Vectors": "微积分与向量",
+  "Mathematics of Data Management": "数据管理数学", "Computer Science": "计算机科学",
+  "Oral Communication": "口语交流", "Reading and Literature Studies": "阅读与文学研究",
+  "Writing": "写作", "Media Studies": "媒体研究",
+  "Number": "数", "Algebra": "代数", "Data": "数据", "Spatial Sense": "空间感",
+  "Financial Literacy": "金融素养", "Reading and Understanding Texts": "阅读与理解文本",
+  "Writing and Creating Texts": "写作与文本创作", "Language Foundations": "语言基础",
+  "Literacy Connections and Applications": "读写能力的联系与应用", "Life Systems": "生命系统",
+  "Matter and Energy": "物质与能量", "Structures and Mechanisms": "结构与机械装置",
+  "Earth and Space Systems": "地球与太空系统", "Geometry and Measurement": "几何与测量",
+  "STEM Skills and Investigation": "STEM 技能与探究", "Biology: Sustainable Ecosystems": "生物：可持续生态系统",
+  "Chemistry: The Nature of Matter": "化学：物质的本质", "Earth and Space: Space Exploration": "地球与太空：太空探索",
+  "Physics: Electricity": "物理：电学", "Quadratic Relations": "二次关系", "Analytic Geometry": "解析几何",
+  "Trigonometry": "三角学", "Measurement and Trigonometry": "测量与三角学",
+  "Modelling Linear Relations": "线性关系建模", "Biology: Tissues, Organs and Systems": "生物：组织、器官和系统",
+  "Chemistry: Chemical Reactions": "化学：化学反应", "Earth and Space: Climate Change": "地球与太空：气候变化",
+  "Physics: Light and Geometric Optics": "物理：光与几何光学",
+  "Canada 1914–1929": "加拿大（1914–1929 年）", "Canada 1929–1945": "加拿大（1929–1945 年）",
+  "Canada 1945–1982": "加拿大（1945–1982 年）", "Canada Since 1982": "1982 年以来的加拿大",
+  "Characteristics of Functions": "函数的特征", "Exponential Functions": "指数函数", "Discrete Functions": "离散函数",
+  "Trigonometric Functions": "三角函数", "Quadratic Functions": "二次函数",
+  "Matter, Chemical Trends and Bonding": "物质、化学趋势与化学键", "Chemical Reactions": "化学反应",
+  "Quantities in Chemical Reactions": "化学反应中的定量关系", "Solutions and Solubility": "溶液与溶解度",
+  "Gases and Atmospheric Chemistry": "气体与大气化学", "Diversity of Living Things": "生物多样性",
+  "Evolution": "进化", "Genetic Processes": "遗传过程", "Animals: Structure and Function": "动物：结构与功能",
+  "Plants: Anatomy, Growth and Function": "植物：解剖结构、生长与功能",
+  "Kinematics": "运动学", "Forces": "力", "Energy and Society": "能量与社会",
+  "Waves and Sound": "波与声音", "Electricity and Magnetism": "电与磁",
+  "Exponential and Logarithmic Functions": "指数函数与对数函数", "Polynomial and Rational Functions": "多项式函数与有理函数",
+  "Rates of Change": "变化率", "Derivatives and Their Applications": "导数及其应用",
+  "Geometry and Algebra of Vectors": "向量的几何与代数", "Counting and Probability": "计数与概率",
+  "Probability Distributions": "概率分布", "Data Analysis": "数据分析", "Mathematical Modelling": "数学建模",
+  "Organic Chemistry": "有机化学", "Structure and Properties of Matter": "物质的结构与性质",
+  "Energy Changes and Rates of Reaction": "能量变化与反应速率", "Chemical Systems and Equilibrium": "化学系统与平衡",
+  "Electrochemistry": "电化学", "Biochemistry": "生物化学", "Molecular Genetics": "分子遗传学",
+  "Homeostasis": "稳态", "Population Dynamics": "种群动态", "Dynamics": "动力学", "Energy and Momentum": "能量与动量",
+  "Gravitational, Electric and Magnetic Fields": "引力场、电场与磁场", "The Wave Nature of Light": "光的波动性",
+  "Modern Physics": "现代物理"
+};
+
+$("q").addEventListener("compositionstart", () => { composing = true; });
+$("q").addEventListener("compositionend", () => { composing = false; });
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.repeat && !e.isComposing && e.keyCode !== 229 && !composing) {
+    e.preventDefault();
+    sendMsg(true);
+  }
+});
+$("pass").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) login();
+});
+resetChat();
+(async () => {
+  try {
+    const r = await fetch(API + "/api/auth/status", {credentials: "include"});
+    const d = await r.json();
+    if (d && d.authenticated) showChat();
+  } catch (e) {}
+})();
+</script>
+<!-- Fix round 1 static fixtures. Run with the page's renderer and output contracts.
+function runFixRound1Fixtures() {
+  const passed = [];
+  function check(name, condition) {
+    if (!condition) throw new Error(name);
+    passed.push(name);
+  }
+  const current = {requirements: "", count: 2};
+  const fence = payload => "\x60\x60\x60json\n" + payload + "\n\x60\x60\x60";
+  const narration = "I'll pull the relevant Grade 9 Number strand expectations first so the concept aligns with the Ontario MTH1W curriculum.\n\n"
+    + "Let me get the specific Number strand expectations for Grade 9.\n\n"
+    + "Let me retrieve the actual Number strand expectations directly from the document.\n\n"
+    + "Now I have the curriculum. Let me teach that.\n\n" + "---\n\n";
+  const step = {concept: "Integers", explanation: "Negative integers can describe temperatures below zero.",
+    question: "What integer represents 3 degrees below zero?", key: "−3"};
+  check("Ontario narration and fenced Learn step",
+    readStep(narration + fence(JSON.stringify(step)), current)?.question === step.question);
+  const grade = {verdict: "CORRECT", correctAnswer: "−3", feedback: 'Braces { and "quotes" } are part of this string.'};
+  check("Narration and a balanced grading object",
+    readGrade("Let me check the answer.\n" + JSON.stringify(grade) + "\nDone.")?.feedback === grade.feedback);
+  const {key, ...wrongStep} = step;
+  wrongStep.answer = key;
+  check("Wrong Learn field is rejected",
+    readStep(narration + fence(JSON.stringify(wrongStep)), current) === null);
+  check("Last JSON fence wins even when its fields are invalid",
+    readStep(fence(JSON.stringify(step)) + "\n" + fence(JSON.stringify(wrongStep)), current) === null);
+  check("Invalid verdict is rejected",
+    readGrade(narration + JSON.stringify({...grade, verdict: "PASS"})) === null);
+  const exam = {results: [{id: 1, verdict: "CORRECT", correctAnswer: "−3"}], mastery: "Understands negative integers."};
+  const examSession = {items: [step], submissions: new Map([[1, "−3"]])};
+  check("Nested Exam object with narrated prefix",
+    readExam(narration + JSON.stringify(exam), examSession)?.results.get(1)?.verdict === "CORRECT");
+  check("Extra Exam field is rejected",
+    readExam(narration + JSON.stringify({...exam, extra: true}), examSession) === null);
+
+  const questions = "1. What is 2 + 2?\n2. What is 3 + 3?";
+  const answers = "1. 4\n2. 6";
+  const quiz = (q, a) => q + "\n===ANSWERS===\n" + a;
+  check("Quiz with two narration lines", parseQuizText(quiz(
+    "I'll check the curriculum.\nI'll write two questions.\n" + questions, answers), current)?.length === 2);
+  check("Quiz retries from the first item in both parts", parseQuizText(quiz(
+    "9. Curriculum section to consult.\nHere are the questions.\n" + questions,
+    "9. Let me check my work.\n" + answers), current)?.[1]?.key === "6");
+  check("Quiz rejects duplicate separator", parseQuizText(quiz(questions, answers) + "\n===ANSWERS===", current) === null);
+  check("Quiz rejects mismatched IDs", parseQuizText(quiz(questions, "1. 4\n3. 6"), current) === null);
+  const trailingHead = parseQuizText(quiz(questions + "\n3. Extra question", answers), current);
+  check("Quiz preserves a trailing numbered line in the last question",
+    trailingHead?.length === 2 && trailingHead[1].question === "What is 3 + 3?\n3. Extra question");
+  check("Quiz rejects duplicate questions", parseQuizText(quiz("1. Same?\n2. Same?", answers), current) === null);
+  check("Quiz rejects the wrong format",
+    parseQuizText(quiz(questions, answers), {...current, requirements: "multiple choice"}) === null);
+
+  for (const sample of ["$\\frac{2}{3} + \\frac{1}{4}$", "What is $\\frac{3}{4} - \\frac{1}{6}$?"]) {
+    const html = md(sample);
+    check("Two stacked fractions in " + sample,
+      !html.includes("$") && !html.includes("\\frac") && (html.match(/class="math-fraction"/g) || []).length === 2);
+  }
+  const nested = md("Simplify \\frac{1.5 + \\frac{2}{3}}{4 - 1}.");
+  check("Bare nested fraction", (nested.match(/class="math-fraction"/g) || []).length === 2
+    && nested.includes("1.5 + ") && nested.includes("4 - 1") && !nested.includes("\\frac"));
+  check("Inline symbols, scripts, fallback and HTML escaping",
+    md("$\\pi \\times x^{2}_{1} \\div y \\le z \\ge w \\ne 5\\% \\unknown <img>$")
+    === "π × x<sup>2</sup><sub>1</sub> ÷ y ≤ z ≥ w ≠ 5% unknown &lt;img>");
+  return passed;
+}
+-->
+<!-- Fix round 2 static fixtures. Run with the page's output contracts.
+function runFixRound2Fixtures() {
+  const passed = [];
+  function check(name, condition) {
+    if (!condition) throw new Error(name);
+    passed.push(name);
+  }
+  const current = {requirements: ""};
+  const response = payload => "I'll check the Grade 9 Number strand.\nHere is the Learn step.\n\n"
+    + "\x60\x60\x60json\n" + payload + "\n\x60\x60\x60\n\n"
+    + "**What we just learned:** Negative numbers can represent temperatures and balances.";
+  const candidate = '{"concept":"Negative numbers",'
+    + '"explanation":"A temperature of $-5^{\\circ}\\text{C}$ and a bank balance of $-\\$20$.",'
+    + '"question":"What integer represents 5 degrees below zero?","key":"−5"}';
+  const step = readStep(response(candidate), current);
+  check("Narrated and fenced Learn step with LaTeX parses",
+    step && ["concept", "explanation", "question", "key"].every(field => hasText(step[field]))
+    && step.explanation.includes("$-5^{\\circ}") && step.explanation.includes("$-\\$20$"));
+  check("Repaired Learn step with a renamed field is rejected",
+    readStep(response(candidate.replace('"key":', '"answer":')), current) === null);
+  const withNewline = {...step, explanation: "First line\nSecond line"};
+  check("Strict JSON preserves the decoded newline",
+    readStep(JSON.stringify(withNewline), current)?.explanation === withNewline.explanation);
+  check("Fenced JSON with an unbalanced object is rejected",
+    readStep(response(candidate.slice(0, -1)), current) === null);
+  return passed;
+}
+-->
+<!-- Fix round 3 static fixtures. Run with the page's renderer and round 1 fixtures.
+function runFixRound3Fixtures() {
+  const passed = [];
+  function check(name, condition) {
+    if (!condition) throw new Error(name);
+    passed.push(name);
+  }
+  const answer = md("Correct answer: B) \\(7/12\\)");
+  check("Inline answer renders a stacked fraction with no delimiters",
+    answer === 'Correct answer: B) <span class="math-fraction"><span>7</span><span>12</span></span>');
+
+  const subtraction = md("Subtracted \\(9/12 − 2/12 = 7/12\\).");
+  check("Inline subtraction renders three stacked fractions with no backslashes",
+    !subtraction.includes("\\") && (subtraction.match(/class="math-fraction"/g) || []).length === 3
+    && subtraction === md("Subtracted $9/12 − 2/12 = 7/12$."));
+
+  const display = md("\\[\n\\frac{7}{12} \\times \\pi\n\\]");
+  check("Multiline display renders a fraction and symbols with no delimiters",
+    display === '<span class="math-display"><span class="math-fraction"><span>7</span><span>12</span></span> × π</span>'
+    && display === md("$$\n\\frac{7}{12} \\times \\pi\n$$"));
+
+  check("Round 1 regression fixtures pass", runFixRound1Fixtures().length === 18);
+  return passed;
+}
+-->
+<!-- Fix round 4 static fixtures. Run with the page's output contracts and rounds 1–3.
+function runFixRound4Fixtures() {
+  const passed = [];
+  function check(name, condition) {
+    if (!condition) throw new Error(name);
+    passed.push(name);
+  }
+  const current = {requirements: "", count: 8};
+  const questions = Array.from({length: 8}, (_, i) => `${i + 1}. What is ${i + 1} squared?`);
+  const keys = Array.from({length: 8}, (_, i) => `${i + 1}. ${(i + 1) ** 2}`);
+  const quiz = (q, a) => q.join("\n") + "\n===ANSWERS===\n" + a.join("\n");
+  const rationale = "Transformations, in order:\n   1. Translate 1 unit right.\n"
+    + "   2. Stretch vertically by a factor of 2.\n   3. Reflect in the x-axis.\n   4. Translate 4 units up.";
+  const transformationQuestions = [...questions.slice(0, 7), "**8.** Describe the transformations from √x to −2√(x − 1) + 4."];
+  const items = parseQuizText(quiz(transformationQuestions, [...keys.slice(0, 7), "**8.**\n" + rationale]), current);
+  check("Key 8 preserves all four numbered sub-steps", items?.length === 8 && items[7].key === rationale);
+  check("Seven questions cannot satisfy eight anchors",
+    parseQuizText(quiz(questions.slice(0, 7), keys), current) === null);
+  check("Out-of-order keys are rejected",
+    parseQuizText(quiz(questions, [keys[0], keys[2], keys[1], ...keys.slice(3)]), current) === null);
+  check("Rounds 1–3 pass, including duplicate separator rejection",
+    runFixRound1Fixtures().length === 18 && runFixRound2Fixtures().length === 4 && runFixRound3Fixtures().length === 4);
+  return passed;
+}
+-->
+</body>
+</html>
