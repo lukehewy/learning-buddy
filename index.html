@@ -390,7 +390,11 @@ function sendMsg() {
     language: uiLang
   };
   const ws = new WebSocket("wss://vps-842f466c.vps.ovh.ca:8443/ws");
-  const done = () => { clearInterval(thinkTimer); stat.remove(); busy = false; $("sendBtn").disabled = false; try { ws.close(); } catch (e) {} };
+  const done = () => { clearInterval(thinkTimer); clearTimeout(kill); stat.remove(); busy = false; $("sendBtn").disabled = false; try { ws.close(); } catch (e) {} };
+  const kill = setTimeout(() => {
+    if (!acc) bubble.textContent = "⏰ It is taking too long (over 4 minutes) — the connection may have dropped. Please try again.";
+    done();
+  }, 240000);
   ws.onopen = () => ws.send(JSON.stringify(payload));
   ws.onmessage = ev => {
     let f; try { f = JSON.parse(ev.data); } catch (e) { return; }
@@ -452,7 +456,7 @@ function parseQuizText(raw) {
   if (!qs.length) return null;
   return qs.map((q, i) => ({q: q, a: as[i] || ""}));
 }
-function quizWS(content, capability, statusBubble, onDone) {
+function quizWS(content, capability, statusBubble, onDone, timeoutMs) {
   busy = true; $("sendBtn").disabled = true;
   const t0 = Date.now();
   statusBubble.textContent = (uiLang === "zh" ? "请稍候" : "Please wait") + "… 0s";
@@ -461,8 +465,18 @@ function quizWS(content, capability, statusBubble, onDone) {
     statusBubble.textContent = "⏳ " + (uiLang === "zh" ? "正在生成" : "Working") + "… " + s + "s";
   }, 500);
   let acc = "";
+  let finished = false;
   const ws = new WebSocket("wss://vps-842f466c.vps.ovh.ca:8443/ws");
-  const finish = (txt) => { clearInterval(timer); busy = false; $("sendBtn").disabled = false; try { ws.close(); } catch (e) {} onDone(txt); };
+  const finish = (txt) => {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer); clearTimeout(kill);
+    busy = false; $("sendBtn").disabled = false;
+    try { ws.close(); } catch (e) {}
+    onDone(txt);
+  };
+  const kill = setTimeout(() => finish("__ERROR__timeout"), timeoutMs || 120000);
+  ws.onclose = () => finish("__ERROR__closed");
   ws.onopen = () => ws.send(JSON.stringify({
     type: "message", protocol_version: "2.0", content: content,
     capability: capability, knowledge_bases: kbSel ? [kbSel] : [], language: uiLang
@@ -485,7 +499,7 @@ function startQuiz(text) {
     + "- Then print the answer key numbered 1. to " + n + ", each with the correct answer and a one-sentence explanation.";
   const status = addMsg("ai", "");
   quizWS(langInstr + scopeText() + "Quiz request: " + text + fmt, "chat", status, (raw) => {
-    if (raw.startsWith("__ERROR__")) { status.textContent = "Something went wrong making the quiz. Please try again."; return; }
+    if (raw.startsWith("__ERROR__")) { status.textContent = raw === "__ERROR__timeout" ? "⏰ It is taking too long (over 2 minutes) — the connection may have dropped. Please try again." : "Something went wrong making the quiz. Please try again."; return; }
     const items = parseQuizText(raw);
     if (!items) {
       status.innerHTML = md(raw);
@@ -494,7 +508,7 @@ function startQuiz(text) {
     quiz = {items: items, idx: 0, correct: 0, wrong: 0, revealed: 0, awaiting: false};
     status.textContent = (uiLang === "zh" ? "题目准备好了，一共 " : "Your quiz is ready — ") + items.length + (uiLang === "zh" ? " 道题，一道一道来。" : " questions, one at a time.");
     presentQuestion();
-  });
+  }, 150000);
 }
 function presentQuestion() {
   const it = quiz.items[quiz.idx];
@@ -518,7 +532,7 @@ function submitQuizAnswer(text) {
     + "\nThe student answered: " + text
     + "\nBegin your reply with exactly the word CORRECT or INCORRECT (equivalent forms of the correct answer count as CORRECT). Then state the correct answer, then one or two short sentences of feedback. Do not ask a follow-up question.";
   quizWS(prompt, "chat", fb, (raw) => {
-    if (raw.startsWith("__ERROR__")) { fb.textContent = "Something went wrong checking your answer. Use “Show answer” or move on."; }
+    if (raw.startsWith("__ERROR__")) { fb.textContent = raw === "__ERROR__timeout" ? "⏰ Checking is taking too long — the connection may have dropped. Use “Show answer” or move on." : "Something went wrong checking your answer. Use “Show answer” or move on."; }
     else {
       fb.innerHTML = md(raw);
       const head = raw.replace(/^[\s*#_>]+/, "");
@@ -526,7 +540,7 @@ function submitQuizAnswer(text) {
       else if (/^INCORRECT\b/i.test(head)) quiz.wrong++;
     }
     showQuizNext();
-  });
+  }, 90000);
 }
 function showQuizNext() {
   const last = quiz.idx >= quiz.items.length - 1;
