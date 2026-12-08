@@ -233,10 +233,17 @@ function renderPicker() {
     p.innerHTML = "";
   }
 }
-function pickGrade(g) { selGrade = g; selCourse = null; selTopics = new Set(); renderPicker(); }
-function pickCourse(c) { selCourse = c; selTopics = new Set(); renderPicker(); }
-function toggleTopic(t) { selTopics.has(t) ? selTopics.delete(t) : selTopics.add(t); renderPicker(); }
-function pickContest(c) { selContest = c; renderPicker(); }
+function resetChat() {
+  quiz = null;
+  $("msgs").innerHTML = "";
+  addMsg("sys", uiLang === "zh" ? "✨ 已按新选择重新开始，旧内容已清掉。" : "✨ Fresh start for your new selection — the old chat is cleared.");
+  $("q").placeholder = mode === "deep_question" ? "Topic (or leave blank for a quiz on your selection)…" :
+                       mode === "deep_solve" ? "Paste the problem here…" : "Type your question…";
+}
+function pickGrade(g) { selGrade = g; selCourse = null; selTopics = new Set(); renderPicker(); resetChat(); }
+function pickCourse(c) { selCourse = c; selTopics = new Set(); renderPicker(); resetChat(); }
+function toggleTopic(t) { selTopics.has(t) ? selTopics.delete(t) : selTopics.add(t); renderPicker(); resetChat(); }
+function pickContest(c) { selContest = c; renderPicker(); resetChat(); }
 function toggleYear(y) { selYears.has(y) ? selYears.delete(y) : selYears.add(y); renderPicker(); }
 
 function fitText(grade) {
@@ -286,6 +293,7 @@ function selectKB(k) {
   $("kbComp").classList.toggle("on", k === "comp");
   $("kbOff").classList.toggle("on", k === "off");
   renderPicker();
+  resetChat();
 }
 function showChat() {
   $("loginCard").style.display = "none";
