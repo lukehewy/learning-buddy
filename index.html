@@ -443,8 +443,8 @@ function quizCount(text) {
 }
 function parseNumbered(text) {
   const t = text.trim();
-  const startsWithNum = /^\d{1,2}\s*[\.\)、．:：]/.test(t);
-  const items = t.split(/(?:^|\n)\s*\d{1,2}\s*[\.\)、．:：]\s*/).map(s => s.trim()).filter(s => s.length > 0);
+  const startsWithNum = /^\s*(?:\*\*)?\d{1,2}\s*(?:\*\*)?\s*[\.\)、．:：]/.test(t);
+  const items = t.split(/(?:^|\n)\s*(?:\*\*)?\d{1,2}\s*(?:\*\*)?\s*[\.\)、．:：]\s*(?:\*\*)?\s*/).map(s => s.replace(/\n\s*-{3,}\s*$/, "").trim()).filter(s => s.length > 0);
   if (!startsWithNum && items.length) items.shift();
   return items;
 }
@@ -498,17 +498,26 @@ function startQuiz(text) {
     + "- Then print one line containing only: ===ANSWERS===\n"
     + "- Then print the answer key numbered 1. to " + n + ", each with the correct answer and a one-sentence explanation.";
   const status = addMsg("ai", "");
-  quizWS(langInstr + scopeText() + "Quiz request: " + text + fmt, "chat", status, (raw) => {
-    if (raw.startsWith("__ERROR__")) { status.textContent = raw === "__ERROR__timeout" ? "⏰ It is taking too long (over 2 minutes) — the connection may have dropped. Please try again." : "Something went wrong making the quiz. Please try again."; return; }
-    const items = parseQuizText(raw);
-    if (!items) {
-      status.innerHTML = md(raw);
-      return;
-    }
-    quiz = {items: items, idx: 0, correct: 0, wrong: 0, revealed: 0, awaiting: false};
-    status.textContent = (uiLang === "zh" ? "题目准备好了，一共 " : "Your quiz is ready — ") + items.length + (uiLang === "zh" ? " 道题，一道一道来。" : " questions, one at a time.");
-    presentQuestion();
-  }, 150000);
+  let attempt = 0;
+  const tryGen = () => {
+    attempt++;
+    quizWS(langInstr + scopeText() + "Quiz request: " + text + fmt, "chat", status, (raw) => {
+      if (raw.startsWith("__ERROR__")) {
+        if (attempt < 2) { status.textContent = "📶 Connection hiccup — retrying…"; tryGen(); return; }
+        status.textContent = raw === "__ERROR__timeout" ? "⏰ It is taking too long (over 2 minutes) — the connection may have dropped. Please try again." : "Something went wrong making the quiz. Please try again.";
+        return;
+      }
+      const items = parseQuizText(raw);
+      if (!items) {
+        status.innerHTML = md(raw);
+        return;
+      }
+      quiz = {items: items, idx: 0, correct: 0, wrong: 0, revealed: 0, awaiting: false};
+      status.textContent = (uiLang === "zh" ? "题目准备好了，一共 " : "Your quiz is ready — ") + items.length + (uiLang === "zh" ? " 道题，一道一道来。" : " questions, one at a time.");
+      presentQuestion();
+    }, 150000);
+  };
+  tryGen();
 }
 function presentQuestion() {
   const it = quiz.items[quiz.idx];
