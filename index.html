@@ -97,6 +97,7 @@
     <input type="text" id="user" autocomplete="username" autocapitalize="none">
     <label for="pass">Password</label>
     <input type="password" id="pass" autocomplete="current-password">
+    <button type="button" id="eyeBtn" onclick="togglePass()" style="margin-top:8px;padding:10px 16px;font-size:16px;border-radius:10px;border:1px solid #0b6e5d;background:#eef7f4;color:#0b6e5d;">👁 Show password</button>
     <button class="bigbtn" onclick="login()">Sign in</button>
     <div class="err" id="loginErr"></div>
   </div>
@@ -129,6 +130,7 @@
   </div>
 </main>
 <script>
+const $ = id => document.getElementById(id);
 const API = "https://vps-842f466c.vps.ovh.ca:8443";
 const KB_BIBLE = "admin:kb:哥林多前后书";
 const KB_ONTARIO = "admin:kb:安省中小学课程大纲";
@@ -145,7 +147,6 @@ function setLang(l) {
   $("langZh").classList.toggle("on", l === "zh");
 }
 setLang(uiLang);
-const $ = id => document.getElementById(id);
 
 /* ---------- selection data ---------- */
 const GRADES = ["K","1","2","3","4","5","6","7","8","9","10","11","12"];
@@ -294,17 +295,27 @@ function showChat() {
     addMsg("sys", "Hi! Bible questions: pick “Bible”. School work: pick “Ontario”, choose your grade, course and topics. Contests: pick “Contests” and choose a contest.");
   }
 }
+function togglePass() {
+  const p = $("pass");
+  const show = p.type === "password";
+  p.type = show ? "text" : "password";
+  $("eyeBtn").textContent = show ? "🙈 Hide password" : "👁 Show password";
+}
 async function login() {
-  $("loginErr").textContent = "";
+  $("loginErr").textContent = "Signing in, please wait...";
+  const ctl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, 15000);
   try {
     const r = await fetch(API + "/api/auth/login", {
-      method: "POST", credentials: "include",
+      method: "POST", credentials: "include", signal: ctl.signal,
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({username: $("user").value.trim(), password: $("pass").value})
     });
+    clearTimeout(timer);
     if (r.ok) { showChat(); }
     else { const d = await r.json().catch(() => ({})); $("loginErr").textContent = "Sign-in failed: " + (d.detail || ("error " + r.status)) + ". Check the username and password and try again."; }
-  } catch (e) { $("loginErr").textContent = "Cannot reach the server. Check your connection and try again."; }
+  } catch (e) { clearTimeout(timer); $("loginErr").textContent = timedOut ? "No answer from the server (timeout). Please screenshot this message." : ("Cannot reach the server: " + e.message); }
 }
 async function logout() {
   try { await fetch(API + "/api/auth/logout", {method: "POST", credentials: "include"}); } catch (e) {}
